@@ -8,3 +8,18 @@
     - name: Check keepalived
       ansible.builtin.command:
         cmd: keepalived --check
+
+    - name: Read the keepalived configuration
+      ansible.builtin.slurp:
+        src: /etc/keepalived/keepalived.conf
+      register: keepalived_verify_conf
+
+    - name: Test if the configuration contains the new options
+      ansible.builtin.assert:
+        that:
+          - "'enable_script_security' in keepalived_verify_conf.content | b64decode"
+          - "'script_user root' in keepalived_verify_conf.content | b64decode"
+          - "'interval 5' in keepalived_verify_conf.content | b64decode"
+          - "'weight 4' in keepalived_verify_conf.content | b64decode"
+          - "'rise 2' in keepalived_verify_conf.content | b64decode"
+        quiet: true
