@@ -17,8 +17,22 @@ This example is taken from [`molecule/default/converge.yml`](https://github.com/
   become: true
   gather_facts: true
 
+  pre_tasks:
+    - name: Place a script to check the status
+      ansible.builtin.copy:
+        content: |
+          #!/bin/sh
+          exit 0
+        dest: /usr/local/bin/check_status.sh
+        owner: root
+        group: root
+        mode: "0755"
+
   roles:
     - role: robertdebock.keepalived
+      keepalived_global_defs:
+        enable_script_security: ~
+        script_user: root
       keepalived_vrrp_instances:
         - name: VI_1
           state: MASTER
@@ -26,16 +40,19 @@ This example is taken from [`molecule/default/converge.yml`](https://github.com/
           unicast_src_ip: "172.17.0.6"
           secondary_private_ip: "172.17.0.7"
           virtual_router_id: 51
-          priority: 255
+          priority: 200
+          check_status_command: /usr/local/bin/check_status.sh
+          check_status_interval: 5
+          check_status_weight: 4
+          check_status_opts:
+            rise: 2
+            fall: 2
           authentication:
             auth_type: PASS
             auth_pass: "12345"
           virtual_ipaddresses:
             - name: "172.17.0.8"
               cidr: 16
-      keepalived_global_defs:
-        enable_script_security: ~
-        script_user: root
 ```
 
 The machine needs to be prepared. In CI this is done using [`molecule/default/prepare.yml`](https://github.com/robertdebock/ansible-role-keepalived/blob/master/molecule/default/prepare.yml):
